@@ -289,6 +289,19 @@ def relayout_base(basedir: Path) -> bool:
         if src.is_file():
             shutil.move(str(src), str(game_dir / name))
 
+    # 把中文字体也留一份在 base/game/fonts/：
+    # base/game 永远在 searchpath 里（box 模式下每个游戏都能看到），
+    # 而 base/picker 只在选择器模式下可见。金手指/修改器界面写中文，
+    # 若目标游戏自己的 gui.text_font 是纯拉丁字体（Shogun 就是），
+    # 找不到中文字体时整屏都是豆腐块。
+    picker_fonts = picker_dir / "fonts"
+    if picker_fonts.is_dir():
+        dst_fonts = game_dir / "fonts"
+        if dst_fonts.exists():
+            shutil.rmtree(dst_fonts)
+        shutil.copytree(str(picker_fonts), str(dst_fonts))
+        log(f"kept a copy of picker fonts in base/game/fonts ({len(list(dst_fonts.iterdir()))} files)")
+
     log("base/picker/:")
     for p in sorted(picker_dir.rglob("*")):
         if p.is_file():
