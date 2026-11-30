@@ -26,6 +26,7 @@ predefined_searchpath() 决定这次启动加载哪一个。
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -61,6 +62,35 @@ init 999 python:
 
 def log(msg: str) -> None:
     print(f"[box_project] {msg}")
+
+
+def sdk_version(sdk_obj) -> str:
+    """读出 SDK 的版本元组（形如 "(8, 5, 3)"）。
+
+    Ren'Py 把版本号写在 `renpy/vc_version.py` 里（形如
+    `version = '8.5.3.26051504'`），这里直接解析文本，不导入 SDK。
+    """
+    sdk = Path(sdk_obj)
+
+    for rel, pattern in (
+        ("renpy/vc_version.py", r"^version\s*=\s*[\"']([0-9.]+)[\"']"),
+        ("renpy/__init__.py", r"^version\s*=\s*[\"']([0-9.]+)[\"']"),
+    ):
+        try:
+            text = (sdk / rel).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+
+        m = re.search(pattern, text, re.M)
+        if not m:
+            continue
+
+        parts = [p for p in m.group(1).split(".") if p.isdigit()]
+        if parts:
+            # script_version.txt 只写 major.minor.patch。
+            return "(%s)" % ", ".join(parts[:3])
+
+    return "(7, 7, 3)"
 
 
 def find_font(sdk: Path) -> Path:
@@ -113,8 +143,11 @@ def main() -> int:
 
     (gamedir / "zz_ios_build.rpy").write_text(BUILD_RPY, encoding="utf-8")
 
-    # launcher / ios_create 会去读 script_version.txt 做兼容性提示，给个占位。
-    (gamedir / "script_version.txt").write_text("(7, 7, 3)\n", encoding="utf-8")
+    # launcher / ios_create 会去读 script_version.txt 做兼容性提示。
+    # 这里直接写 SDK 自己的版本，避免换 SDK 后版本号对不上。
+    (gamedir / "script_version.txt").write_text(
+        "%s\n" % (sdk_version(args.sdk),), encoding="utf-8"
+    )
 
     log(f"project: {out}")
     for p in sorted(gamedir.rglob("*")):
