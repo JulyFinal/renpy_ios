@@ -261,6 +261,7 @@ KEEP_IN_GAME = (
     "zz_ios_patch.rpyc",
     "zz_ios_build.rpyc",
     "zz_ios_cheat.rpyc",
+    "zz_ios_input.rpyc",
     "script_version.txt",
 )
 

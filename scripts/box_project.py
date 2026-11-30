@@ -118,8 +118,9 @@ def main() -> int:
     picker_src = repo / "box" / "game" / "zz_box_picker.rpy"
     patch_src = repo / "scripts" / "zz_ios_patch.rpy"
     cheat_src = repo / "scripts" / "zz_ios_cheat.rpy"
+    input_src = repo / "scripts" / "zz_ios_input.rpy"
 
-    for p in (picker_src, patch_src, cheat_src):
+    for p in (picker_src, patch_src, cheat_src, input_src):
         if not p.is_file():
             log(f"ERROR: missing {p}")
             return 1
@@ -139,6 +140,7 @@ def main() -> int:
     shutil.copy2(picker_src, gamedir / "zz_box_picker.rpy")
     shutil.copy2(patch_src, gamedir / "zz_ios_patch.rpy")
     shutil.copy2(cheat_src, gamedir / "zz_ios_cheat.rpy")
+    shutil.copy2(input_src, gamedir / "zz_ios_input.rpy")
     shutil.copy2(font, gamedir / "fonts" / "SourceHanSansLite.ttf")
 
     (gamedir / "zz_ios_build.rpy").write_text(BUILD_RPY, encoding="utf-8")
