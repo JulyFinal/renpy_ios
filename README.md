@@ -713,6 +713,33 @@ if os.path.isdir(local_path):
 搬之前先 `svc.listdir(outer)` 比对两边同名项；有冲突就先把外层那份备份到别处
 （或确认外层可以丢），再 rename。
 
+### 17. 启动就闪退/报 `JumpException: start` —— `.rpa` 头被改成 `HHH-1.0`
+
+有些发行包（实测 *HowtoraisehappyHarem 0.7*）把档案头从 `RPA-3.0 ` 换成
+`HHH-1.0 `，并且把**索引块**又整体 XOR 了一层 `sha256(key ‖ counter)` 派生出来的
+keystream（`RPA-3.0` 的 offset/长度 XOR 那层照旧）。它们自己发行的包带改过的
+`renpy/loader.py` 来读，我们的引擎是官方 renios 编的，没有这段，于是：
+
+* 档案完全看不见 → 脚本、图片、音频全没了；
+* 表现是启动后 `renpy.game.JumpException: start`，日志里连错误都没有。
+
+`scripts/patch_loader_hhh.py` 是纯加法补丁（标准 RPA-3.0 行为一字不变）：
+
+```
+get_supported_headers(): [b"RPA-3.0 "]  ->  [b"RPA-3.0 ", b"HHH-1.0 "]
+read_index():            读 40 字节头，若是 HHH 就先 XOR 回来再 zlib 解
+```
+
+`build_ios_ipa.sh` 的第 1.6 步会自动调用它处理 `base/renpy/loader.py`；
+已经装在设备上的包也可以手动补：
+
+```bash
+python scripts/patch_loader_hhh.py --file <app>/base/renpy/loader.py
+```
+
+幂等（认 marker `# ==== renpy_ios: HHH-1.0 archive support ====`），
+打完记得删掉 `base/renpy/__pycache__/loader.*`（如果有）。
+
 ---
 ## 六、这套流程的核心机制（改代码前请先读）
 

@@ -124,6 +124,21 @@ if [ "$BOX" = "1" ]; then
 fi
 
 # -----------------------------------------------------------------------------
+# 1.6) 给引擎的 loader.py 加 HHH-1.0 档案支持
+# -----------------------------------------------------------------------------
+# 有些发行包把 .rpa 的头从 "RPA-3.0 " 改成 "HHH-1.0 "，索引块又整体 XOR 了
+# 一层 sha256(key||counter) 派生出来的 keystream（游戏自己带改过的 loader.py）。
+# 不补这一步，这类游戏的脚本/图片/音频全部读不到，表现是启动即
+# `renpy.game.JumpException: start`。
+# 纯加法补丁：标准 RPA-3.0 的行为一个字都不变。
+if [ -f "$XCODE_OUT/base/renpy/loader.py" ]; then
+    log "loader: adding HHH-1.0 archive support"
+    "$PY" "$SCRIPT_DIR/patch_loader_hhh.py" --file "$XCODE_OUT/base/renpy/loader.py" --no-backup
+else
+    log "WARNING: $XCODE_OUT/base/renpy/loader.py not found, skipped HHH patch"
+fi
+
+# -----------------------------------------------------------------------------
 # 2) fix_project：改 Info.plist（文件 App 可见性 / bundle id / 显示名）
 # -----------------------------------------------------------------------------
 ENGINE_NAME="$(basename "$PROJECT")"

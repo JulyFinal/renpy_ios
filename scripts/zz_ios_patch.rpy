@@ -303,6 +303,36 @@ init -2000 python:
     _renpy_ios_fix_display_metrics()
 
 # =============================================================================
+# 0.55 节：替游戏补上 renpy.display._show_original（兼容某些游戏的 show 包装）
+#
+# 背景（Prince of Suburbia Rewrite 1.5.4 实测，Ren'Py 8.5.3）：
+#   game/00vlib/scripts/finalize_transforms_ren.py 里写着
+#       if len(renpy.session) == 0 and not hasattr(renpy.display, "_show_original"):
+#           renpy.display._show_original = renpy.exports.show
+#   然后它的 init python 把 renpy.exports.show 换成自己的包装，
+#   包装内部调用 renpy.display._show_original(...)。
+#
+#   问题：那段代码在 "python early" 阶段执行，而 iOS 上这个时刻
+#   renpy.session 并不总是空的（reload / utter_restart 之后会留下
+#   _keep_renderer 之类的键），于是「原函数」没被保存下来 →
+#   第一次执行 show 就
+#       AttributeError: module 'renpy.display' has no attribute '_show_original'
+#   直接跳到异常页（本机实测就是这么炸的）。
+#
+# 这里在最早的 init（-1900，早于游戏所有 init 0）替它补上：此刻
+# renpy.exports.show 还没被游戏替换，正是它想要的「原函数」。
+# 对没有这种写法的游戏无副作用（只是多存一个函数引用）。
+# =============================================================================
+
+init -1900 python:
+
+    try:
+        if not hasattr(renpy.display, "_show_original"):
+            renpy.display._show_original = renpy.exports.show
+    except Exception as e:
+        print("[renpy-ios] display._show_original shim skipped: %r" % (e,))
+
+# =============================================================================
 # 0.6 节：把 stdout/stderr 同时写进 <Documents>/renpybox_log.txt（RenPyBox 专用）
 #
 # 为什么需要：Ren'Py 在 iOS 上（renpy/log.py 里 `if renpy.ios: self.file =
