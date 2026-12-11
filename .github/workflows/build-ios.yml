@@ -278,7 +278,7 @@ jobs:
             dist/*.ipa
             dist/*.sha256
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
 
       - name: Upload build logs
         if: always()
@@ -291,4 +291,4 @@ jobs:
             dist/xcode/*.json
             dist/xcode/ios-box.json
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 1
